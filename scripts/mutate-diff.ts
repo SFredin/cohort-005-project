@@ -122,7 +122,7 @@ type Target = { file: string; lines: string[] | null };
 function changedTargets(): Target[] {
   let found;
   try {
-    found = findDiffBase(repoRoot);
+    found = findDiffBase(repoRoot, process.env.MUTATION_BASE);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);

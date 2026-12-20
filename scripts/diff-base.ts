@@ -75,9 +75,15 @@ function fromReflog(cwd: string): DiffBase | null {
   return null;
 }
 
+/**
+ * `mutationBase` is the caller's `MUTATION_BASE`, passed in rather than read
+ * here: a default of `process.env.MUTATION_BASE` would also replace an
+ * explicit `undefined`, so a caller could not ask for the reflog base while
+ * the variable is set (as it is in the review workflow).
+ */
 export function findDiffBase(
   cwd: string,
-  mutationBase: string | undefined = process.env.MUTATION_BASE
+  mutationBase: string | undefined
 ): DiffBase | null {
   if (mutationBase !== undefined) return fromMutationBase(cwd, mutationBase);
 
