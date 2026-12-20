@@ -3,7 +3,7 @@
  *
  * In order:
  *
- * 1. `MUTATION_BASE`, if set: the merge base of that ref and HEAD. The review
+ * 1. `MUTATION_BASE`, if set and not empty: the merge base of that ref and HEAD. The review
  *    workflow sets it to `origin/<PR base>`, because its branch is created at
  *    the PR head and the reflog would put the base there. The merge base, not
  *    the ref, so that lines the base branch changed after the PR forked are
@@ -85,7 +85,8 @@ export function findDiffBase(
   cwd: string,
   mutationBase: string | undefined
 ): DiffBase | null {
-  if (mutationBase !== undefined) return fromMutationBase(cwd, mutationBase);
+  // An empty value (`MUTATION_BASE=`) is unset, not a ref that fails.
+  if (mutationBase) return fromMutationBase(cwd, mutationBase);
 
   const fromLog = fromReflog(cwd);
   if (fromLog) return fromLog;

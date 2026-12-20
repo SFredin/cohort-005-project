@@ -52,6 +52,15 @@ describe("findDiffBase", () => {
     });
   });
 
+  it("treats an empty MUTATION_BASE as unset", () => {
+    const lesson = commit("a");
+    git("switch", "-q", "-c", "work");
+    git("reset", "-q", "--hard", lesson);
+    commit("mine");
+
+    expect(findDiffBase(repo, "")?.sha).toBe(lesson);
+  });
+
   it("prefers MUTATION_BASE over a reflog entry at the PR head", () => {
     const base = commit("a");
     git("switch", "-q", "-c", "pr");
