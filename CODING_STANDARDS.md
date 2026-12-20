@@ -112,6 +112,21 @@ const [items, setItems] = useState(rows);
 const count = items.length;
 ```
 
+## Sections that look the same share a component
+
+When two sections of the UI look the same, render both through one
+component. Do not copy the class strings. The notes card once copied the
+Questions & Discussion card's `gap-0 py-0`, its header row and its `text-xl`
+heading. The next restyle of one card would have missed the other, and the
+two would have drifted apart without anyone deciding they should.
+
+## A disabled action says why
+
+A disabled button or link shows the reason beside it, or names the step that
+enables it. A greyed-out control with no reason reads as a bug. When an
+emptied note showed "Unsaved changes" next to a disabled Save button, the
+learner could not tell that an empty note cannot be saved.
+
 ## A comment explains why
 
 Name and extract until a comment is unnecessary. A comment earns its place

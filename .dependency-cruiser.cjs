@@ -71,7 +71,9 @@ module.exports = {
         "No dependency cycles. Scope to `^${R}/` if you want to allow cycles outside packages.",
       severity: "error",
       from: {},
-      to: { circular: true },
+      // Type-only imports vanish at compile time, so they cannot form a cycle
+      // at runtime. tsPreCompilationDeps (below) makes depcruise see them.
+      to: { circular: true, viaOnly: { dependencyTypesNot: ["type-only"] } },
     },
 
     // --- Layering (optional, off by default) ----------------------------------
@@ -104,8 +106,19 @@ module.exports = {
         path: ["^app/db/index\\.ts$", "^node_modules/better-sqlite3/"],
       },
     },
+    {
+      name: "lib-no-components",
+      comment:
+        "app/lib is server and shared code; app/components is the UI layer. A type or helper both need lives in app/lib (or a module), and the component imports it from there.",
+      severity: "error",
+      from: { path: "^app/lib/" },
+      to: { path: "^app/components/" },
+    },
   ],
   options: {
+    // Without this, depcruise does not see `import type`, and the layering
+    // rules above miss a type-only import of the layer they forbid.
+    tsPreCompilationDeps: true,
     doNotFollow: { path: "node_modules" },
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {
