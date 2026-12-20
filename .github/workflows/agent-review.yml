@@ -187,6 +187,11 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
+          # `npm run test:mutation` otherwise takes its diff base from the
+          # reflog, which "Open the branch" started at the PR head: it would
+          # grade only the review's own commits. With this, it grades every
+          # line the PR changes since it forked from the base.
+          MUTATION_BASE: origin/${{ github.event.pull_request.base.ref }}
         run: npx tsx .sandcastle/agent-workflows/review/review.ts
 
       - name: Push the review's fixes

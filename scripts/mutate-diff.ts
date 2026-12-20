@@ -8,8 +8,9 @@
  *
  * A line is "touched" if one of these is true:
  * - A commit added or changed it after your diff base: the commit you last
- *   reset to with `npm run reset <slug>`, not `main`. See `findDiffBase`
- *   below.
+ *   reset to with `npm run reset <slug>`, not `main`. Set `MUTATION_BASE` to
+ *   a ref to use its merge base with HEAD instead; the review workflow does,
+ *   because its branch starts at the PR head. See `diff-base.ts`.
  * - It is staged or unstaged in the work tree now.
  * - It is in an untracked file. A new file is yours, so every line counts.
  *
@@ -25,6 +26,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { findDiffBase } from "./diff-base";
 
 /**
  * The top of the repository.
@@ -57,84 +59,20 @@ const TESTED_ROOTS = ["app/lib/", "app/modules/", "request-logger/"];
  * Run git and return its output, one line per entry.
  *
  * A failure throws. A diff that git could not produce must stop the run, not
- * read as "nothing changed" and pass. Pass `optional` only where a failure is
- * an answer: a ref that does not exist, or a detached HEAD.
+ * read as "nothing changed" and pass.
  *
  * A diff against `main` can run past the 1 MB that `execFileSync` holds by
  * default, so the buffer is far larger than that.
  */
-function git(args: string[], { optional = false } = {}): string[] {
-  try {
-    return execFileSync("git", args, {
-      cwd: repoRoot,
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-    })
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-  } catch (error) {
-    if (optional) return [];
-    throw error;
-  }
-}
-
-/**
- * The commit that "your diff" is measured from.
- *
- * After `npm run reset <slug>`, your branch holds `main` plus every lesson
- * commit up to that slug. A diff against `main` holds all of those lessons, so
- * it is the wrong base. The right base is the commit you reset to: everything
- * after it, committed or not, is yours.
- *
- * `npm run reset` does a `git reset`, so the base is the last reset (or branch
- * creation) in the reflog of the current branch, if HEAD still contains it.
- * If not, it is the merge base with `origin/main`, then with `main`. A clone
- * with neither gets null. The script then examines only the uncommitted
- * changes, which is still a usable result.
- */
-function findDiffBase(): string | null {
-  const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"], {
-    optional: true,
-  })[0];
-  const reflog = git(
-    [
-      "reflog",
-      "show",
-      "--format=%H%x09%gs",
-      branch ? `refs/heads/${branch}` : "HEAD",
-    ],
-    { optional: true }
-  );
-  for (const line of reflog) {
-    const [sha, subject = ""] = line.split("\t");
-    const isStart =
-      subject.startsWith("reset: moving to") ||
-      subject.startsWith("branch: Created from");
-    if (!sha || !isStart) continue;
-    // A reset that HEAD has since moved away from (a rebase, say) is no
-    // longer the start of your work. Stop looking, and use the merge base.
-    if (isAncestorOfHead(sha)) return sha;
-    break;
-  }
-
-  for (const ref of ["origin/main", "main"]) {
-    const [sha] = git(["merge-base", "HEAD", ref], { optional: true });
-    if (sha) return sha;
-  }
-  return null;
-}
-
-function isAncestorOfHead(sha: string): boolean {
-  try {
-    execFileSync("git", ["merge-base", "--is-ancestor", sha, "HEAD"], {
-      cwd: repoRoot,
-      stdio: "ignore",
-    });
-    return true;
-  } catch {
-    return false;
-  }
+function git(args: string[]): string[] {
+  return execFileSync("git", args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  })
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 function isSource(file: string): boolean {
@@ -182,8 +120,19 @@ type Target = { file: string; lines: string[] | null };
  * only deletes lines, so it leaves nothing to mutate.
  */
 function changedTargets(): Target[] {
-  const base = findDiffBase();
-  console.log(`Diffing against ${base ? base.slice(0, 7) : "nothing"}.\n`);
+  let found;
+  try {
+    found = findDiffBase(repoRoot);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+  const base = found?.sha ?? null;
+  console.log(
+    found
+      ? `Diffing against ${found.sha.slice(0, 7)} (${found.source}).\n`
+      : "Diffing against nothing: only uncommitted changes count.\n"
+  );
   const lines = new Map<string, string[]>();
   let file: string | null = null;
   for (const line of git(["diff", "-U0", "--no-color", base ?? "HEAD"])) {
