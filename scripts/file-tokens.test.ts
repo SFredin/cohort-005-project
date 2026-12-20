@@ -77,9 +77,9 @@ describe("checkFileTokens", () => {
 
   it("reports a baselined file that is gone, when every file was checked", () => {
     const baseline = { "gone.ts": over };
-    expect(checkFileTokens([], baseline, { allFiles: true }).stale).toEqual([
-      "gone.ts",
-    ]);
+    expect(
+      checkFileTokens([], baseline, { coversWholeRepo: true }).stale
+    ).toEqual(["gone.ts"]);
   });
 
   it("leaves unchecked baseline entries alone when only some files were checked", () => {
@@ -90,7 +90,7 @@ describe("checkFileTokens", () => {
     const report = checkFileTokens(
       [{ file: "package-lock.json", tokens: over }],
       { "package-lock.json": over },
-      { allFiles: true }
+      { coversWholeRepo: true }
     );
     expect(report).toEqual({ oversized: [], grown: [], stale: [] });
   });

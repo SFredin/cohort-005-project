@@ -67,7 +67,7 @@ const raised = files.includes(BASELINE_PATH)
   ? raisedBaselineEntries(committedBaseline(), baseline)
   : [];
 const { oversized, grown, stale } = checkFileTokens(sizes, baseline, {
-  allFiles,
+  coversWholeRepo: allFiles,
 });
 
 if (oversized.length > 0) {

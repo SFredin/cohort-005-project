@@ -55,13 +55,13 @@ export function raisedBaselineEntries(
 /**
  * Checks file sizes against the limit and the baseline.
  *
- * `allFiles` says the sizes cover every file in the repository, so a baseline
- * entry with no matching file is a file that no longer exists.
+ * With `coversWholeRepo`, a baseline entry with no matching size is a file
+ * that no longer exists.
  */
 export function checkFileTokens(
   sizes: FileSize[],
   baseline: Baseline,
-  { allFiles = false }: { allFiles?: boolean } = {}
+  { coversWholeRepo = false }: { coversWholeRepo?: boolean } = {}
 ): TokenReport {
   const report: TokenReport = { oversized: [], grown: [], stale: [] };
   const seen = new Set<string>();
@@ -79,7 +79,7 @@ export function checkFileTokens(
     }
   }
 
-  if (allFiles) {
+  if (coversWholeRepo) {
     for (const file of Object.keys(baseline)) {
       if (!seen.has(file)) report.stale.push(file);
     }
