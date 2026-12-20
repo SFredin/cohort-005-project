@@ -30,7 +30,8 @@ const current = sizeExemptions(
 const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Exemptions;
 
 // Without this, a change could add its file to the baseline as well as to the
-// config. With no origin/main (a fresh clone of a fork, say), skip it.
+// config. Skip it when origin/main is missing (a fresh clone of a fork, say)
+// or has no baseline yet (the branch that adds this check).
 const mainBaseline = (): Exemptions => {
   try {
     return JSON.parse(
