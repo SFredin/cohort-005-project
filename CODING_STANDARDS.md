@@ -46,6 +46,11 @@ change to how the module stores its data leaves its tests alone.
 
 Keep every file under 5000 tokens.
 
+The files that were already over are listed in
+`scripts/file-tokens-baseline.json`, and may not grow. A change that only
+touches one of them puts what it adds in a new file. Splitting the whole file
+is a change of its own. A baseline entry is only ever lowered or deleted.
+
 ## Wrap related writes in a transaction
 
 Two writes that must both land, or neither, go in a transaction. If the second

@@ -14,7 +14,8 @@ Read CODING_STANDARDS.md.
 - Commit with `git commit` on the current branch. When the pre-commit hook
   rejects a commit, fix the work and commit again. The hook stays as it is:
   no `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh` or
-  `core.hooksPath`.
+  `core.hooksPath`, and no raised numbers in
+  `scripts/file-tokens-baseline.json`.
 - Finish with at least one commit and a clean working tree. The workflow
   pushes and opens the pull request.
 - Leave `.github/` untouched.
