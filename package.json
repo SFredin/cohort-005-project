@@ -24,10 +24,11 @@
     "db:migrate": "drizzle-kit migrate",
     "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l",
     "lint:oxlint": "oxlint -c .oxlintrc.json",
+    "lint:tokens": "tsx scripts/check-file-tokens.ts --all",
     "lint:boundaries": "depcruise app --cache node_modules/.cache/dependency-cruiser",
     "format": "biome format --write . && prettier --write \"**/*.md\"",
     "format:check": "biome format . && prettier --check \"**/*.md\"",
-    "check": "npm run format:check && npm run lint:oxlint && npm run typecheck && npm run lint:boundaries && npm run test",
+    "check": "npm run format:check && npm run lint:oxlint && npm run lint:tokens && npm run typecheck && npm run lint:boundaries && npm run test",
     "prepare": "husky"
   },
   "dependencies": {
@@ -101,7 +102,7 @@
   "lint-staged": {
     "*": [
       "biome format --no-errors-on-unmatched --files-ignore-unknown=true",
-      "node scripts/check-file-tokens.js"
+      "tsx scripts/check-file-tokens.ts"
     ],
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": "oxlint -c .oxlintrc.json --no-error-on-unmatched-pattern",
     "*.md": "prettier --check"

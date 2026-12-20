@@ -42,9 +42,14 @@ Test setup calls the module's own functions. When the function you need does
 not exist, add it to the module rather than inserting rows directly, so a
 change to how the module stores its data leaves its tests alone.
 
-## Keep files under 5000 tokens
+## Keep files to 5000 tokens or fewer
 
-Keep every file under 5000 tokens.
+Keep every file at 5000 tokens or fewer.
+
+The files that were already over are listed in
+`scripts/file-tokens-baseline.json`, and may not grow. A change that only
+touches one of them puts what it adds in a new file. Splitting the whole file
+is a change of its own. A baseline entry is only ever lowered or deleted.
 
 ## Wrap related writes in a transaction
 
