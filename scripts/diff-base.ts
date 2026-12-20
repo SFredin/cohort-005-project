@@ -19,12 +19,17 @@ import { execFileSync } from "node:child_process";
 
 export type DiffBase = { sha: string; source: string };
 
-/** Git's output, one line per entry, or null if git failed. */
+/**
+ * Git's output, one line per entry, or null if git failed. The buffer matches
+ * `mutate-diff.ts`: past the 1 MB default, a long reflog would fail here and
+ * silently read as "no reflog".
+ */
 function git(cwd: string, args: string[]): string[] | null {
   try {
     return execFileSync("git", args, {
       cwd,
       encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
       stdio: ["ignore", "pipe", "ignore"],
     })
       .split("\n")
