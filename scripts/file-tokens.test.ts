@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TOKENS, checkFileTokens, estimateTokens } from "./file-tokens";
+import {
+  MAX_TOKENS,
+  checkFileTokens,
+  estimateTokens,
+  raisedBaselineEntries,
+} from "./file-tokens";
 
 const over = MAX_TOKENS + 1000;
 
@@ -79,5 +84,50 @@ describe("checkFileTokens", () => {
 
   it("leaves unchecked baseline entries alone when only some files were checked", () => {
     expect(checkFileTokens([], { "big.ts": over }).stale).toEqual([]);
+  });
+
+  it("does not report an ignored file on the baseline as gone", () => {
+    const report = checkFileTokens(
+      [{ file: "package-lock.json", tokens: over }],
+      { "package-lock.json": over },
+      { allFiles: true }
+    );
+    expect(report).toEqual({ oversized: [], grown: [], stale: [] });
+  });
+
+  it("reports each kind of failure in one call", () => {
+    const report = checkFileTokens(
+      [
+        { file: "new.ts", tokens: over },
+        { file: "big.ts", tokens: over + 1 },
+        { file: "small.ts", tokens: 10 },
+      ],
+      { "big.ts": over, "small.ts": over }
+    );
+    expect(report).toEqual({
+      oversized: [{ file: "new.ts", tokens: over }],
+      grown: [{ file: "big.ts", tokens: over + 1, baseline: over }],
+      stale: ["small.ts"],
+    });
+  });
+});
+
+describe("raisedBaselineEntries", () => {
+  it("allows entries that are lowered, kept or deleted", () => {
+    expect(
+      raisedBaselineEntries(
+        { "a.ts": over, "b.ts": over, "c.ts": over },
+        { "a.ts": over - 1, "b.ts": over }
+      )
+    ).toEqual([]);
+  });
+
+  it("reports entries that are raised or added", () => {
+    expect(
+      raisedBaselineEntries(
+        { "a.ts": over },
+        { "a.ts": over + 1, "new.ts": over }
+      )
+    ).toEqual(["a.ts", "new.ts"]);
   });
 });

@@ -11,6 +11,7 @@ import {
   MAX_TOKENS,
   checkFileTokens,
   estimateTokens,
+  raisedBaselineEntries,
   type Baseline,
   type FileSize,
 } from "./file-tokens";
@@ -47,6 +48,24 @@ const sizes: FileSize[] = files
   }));
 
 const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Baseline;
+
+// When the baseline itself is committed, compare it with the last commit's.
+// Without this check, a raised number would let a baselined file grow.
+const committedBaseline = (): Baseline => {
+  try {
+    return JSON.parse(
+      execFileSync("git", ["show", `HEAD:${BASELINE_PATH}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      })
+    ) as Baseline;
+  } catch {
+    return baseline;
+  }
+};
+const raised = files.includes(BASELINE_PATH)
+  ? raisedBaselineEntries(committedBaseline(), baseline)
+  : [];
 const { oversized, grown, stale } = checkFileTokens(sizes, baseline, {
   allFiles,
 });
@@ -87,9 +106,8 @@ if (grown.length > 0) {
     console.error(`  ${file}: ~${tokens} tokens, baseline ~${allowed}`);
   }
   console.error(`
-Put what your change adds in a file of its own (a component in
-app/components/, logic in a module in app/modules/) and import it, until the
-file is back at or under its baseline. Splitting the whole file is a change of
+Put what your change adds in a file of its own and import it, until the file
+is back at or under its baseline. Splitting the whole file is a change of
 its own: leave it out of this one, and leave the baseline numbers as they are.
 `);
 }
@@ -102,4 +120,16 @@ if (stale.length > 0) {
   console.error(`\nDelete their lines from ${BASELINE_PATH}.\n`);
 }
 
-if (oversized.length + grown.length + stale.length > 0) process.exit(1);
+if (raised.length > 0) {
+  console.error(
+    `These entries in ${BASELINE_PATH} are new or higher than in the last commit:\n`
+  );
+  for (const file of raised) console.error(`  ${file}`);
+  console.error(
+    `\nA baseline entry is only ever lowered or deleted. Put them back as they were.\n`
+  );
+}
+
+if (oversized.length + grown.length + stale.length + raised.length > 0) {
+  process.exit(1);
+}

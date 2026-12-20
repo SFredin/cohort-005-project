@@ -21,7 +21,7 @@ const IGNORED = [
   /^\.github\/workflows\/[^/]+\.yml$/,
 ];
 
-export function isIgnored(file: string): boolean {
+function isIgnored(file: string): boolean {
   return IGNORED.some((pattern) => pattern.test(file));
 }
 
@@ -40,6 +40,19 @@ export type TokenReport = {
 };
 
 /**
+ * Baseline entries that `after` adds or raises over `before`. The baseline is
+ * only ever lowered or deleted: raising it would let the file grow after all.
+ */
+export function raisedBaselineEntries(
+  before: Baseline,
+  after: Baseline
+): string[] {
+  return Object.keys(after).filter(
+    (file) => before[file] === undefined || after[file] > before[file]
+  );
+}
+
+/**
  * Checks file sizes against the limit and the baseline.
  *
  * `allFiles` says the sizes cover every file in the repository, so a baseline
@@ -54,8 +67,8 @@ export function checkFileTokens(
   const seen = new Set<string>();
 
   for (const size of sizes) {
-    if (isIgnored(size.file)) continue;
     seen.add(size.file);
+    if (isIgnored(size.file)) continue;
     const allowed = baseline[size.file];
     if (allowed === undefined) {
       if (size.tokens > MAX_TOKENS) report.oversized.push(size);
