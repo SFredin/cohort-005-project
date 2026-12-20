@@ -35,15 +35,14 @@ export function sizeExemptions(config: OxlintConfig): Exemptions {
   return exemptions;
 }
 
-/** Exemptions in `after` that `before` does not have. */
-export function addedExemptions(
-  before: Exemptions,
-  after: Exemptions
+export function exemptionsOnlyIn(
+  list: Exemptions,
+  other: Exemptions
 ): Exemption[] {
   return SIZE_RULES.flatMap((rule) => {
-    const had = new Set(before[rule] ?? []);
-    return (after[rule] ?? [])
-      .filter((file) => !had.has(file))
+    const inOther = new Set(other[rule] ?? []);
+    return (list[rule] ?? [])
+      .filter((file) => !inOther.has(file))
       .map((file) => ({ rule, file }));
   });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedExemptions, sizeExemptions } from "./size-exemptions";
+import { exemptionsOnlyIn, sizeExemptions } from "./size-exemptions";
 
 describe("sizeExemptions", () => {
   it("collects the files of each override that turns a size rule off", () => {
@@ -58,39 +58,39 @@ describe("sizeExemptions", () => {
   });
 });
 
-describe("addedExemptions", () => {
-  it("passes when nothing was added", () => {
+describe("exemptionsOnlyIn", () => {
+  it("is empty when every entry is in the other list", () => {
     expect(
-      addedExemptions(
-        { "max-lines": ["a.ts", "b.ts"] },
-        { "max-lines": ["b.ts"] }
+      exemptionsOnlyIn(
+        { "max-lines": ["b.ts"] },
+        { "max-lines": ["a.ts", "b.ts"] }
       )
     ).toEqual([]);
   });
 
-  it("reports a file added to an exemption", () => {
+  it("reports a file the other list does not exempt", () => {
     expect(
-      addedExemptions(
-        { "max-lines": ["a.ts"] },
-        { "max-lines": ["a.ts", "new.ts"] }
+      exemptionsOnlyIn(
+        { "max-lines": ["a.ts", "new.ts"] },
+        { "max-lines": ["a.ts"] }
       )
     ).toEqual([{ rule: "max-lines", file: "new.ts" }]);
   });
 
   it("reports a file already exempt from one rule but new to another", () => {
     expect(
-      addedExemptions(
-        { "max-lines": ["a.ts"] },
-        { "max-lines": ["a.ts"], "max-params": ["a.ts"] }
+      exemptionsOnlyIn(
+        { "max-lines": ["a.ts"], "max-params": ["a.ts"] },
+        { "max-lines": ["a.ts"] }
       )
     ).toEqual([{ rule: "max-params", file: "a.ts" }]);
   });
 
   it("reports additions to several rules in rule order", () => {
     expect(
-      addedExemptions(
-        {},
-        { "max-depth": ["d.ts"], "max-lines": ["a.ts", "b.ts"] }
+      exemptionsOnlyIn(
+        { "max-depth": ["d.ts"], "max-lines": ["a.ts", "b.ts"] },
+        {}
       )
     ).toEqual([
       { rule: "max-lines", file: "a.ts" },

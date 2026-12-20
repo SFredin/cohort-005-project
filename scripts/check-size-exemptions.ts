@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import {
-  addedExemptions,
+  exemptionsOnlyIn,
   sizeExemptions,
   type Exemption,
   type Exemptions,
@@ -44,9 +44,9 @@ const mainBaseline = (): Exemptions => {
   }
 };
 
-const added = addedExemptions(baseline, current);
-const stale = addedExemptions(current, baseline);
-const raised = addedExemptions(mainBaseline(), baseline);
+const added = exemptionsOnlyIn(current, baseline);
+const stale = exemptionsOnlyIn(baseline, current);
+const raised = exemptionsOnlyIn(baseline, mainBaseline());
 
 const list = (exemptions: Exemption[]) => {
   for (const { rule, file } of exemptions) console.error(`  ${rule}: ${file}`);
