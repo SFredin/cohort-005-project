@@ -121,6 +121,8 @@
       }
     },
     // Files already over a size limit. Remove each entry once the file is split.
+    // No new entries: `npm run lint:size-exemptions` checks these lists
+    // against scripts/size-exemptions-baseline.json.
     {
       "files": [
         "app/lib/comments.server.test.ts",
