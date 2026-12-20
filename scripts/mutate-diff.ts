@@ -8,9 +8,8 @@
  *
  * A line is "touched" if one of these is true:
  * - A commit added or changed it after your diff base: the commit you last
- *   reset to with `npm run reset <slug>`, not `main`. Set `MUTATION_BASE` to
- *   a ref to use its merge base with HEAD instead; the review workflow does,
- *   because its branch starts at the PR head. See `diff-base.ts`.
+ *   reset to with `npm run reset <slug>`, not `main`, unless `MUTATION_BASE`
+ *   is set. See `diff-base.ts`.
  * - It is staged or unstaged in the work tree now.
  * - It is in an untracked file. A new file is yours, so every line counts.
  *
@@ -120,22 +119,26 @@ type Target = { file: string; lines: string[] | null };
  * only deletes lines, so it leaves nothing to mutate.
  */
 function changedTargets(): Target[] {
-  let found;
+  let diffBase;
   try {
-    found = findDiffBase(repoRoot, process.env.MUTATION_BASE);
+    diffBase = findDiffBase(repoRoot, process.env.MUTATION_BASE);
   } catch (error) {
-    console.error((error as Error).message);
+    console.error(error instanceof Error ? error.message : error);
     process.exit(1);
   }
-  const base = found?.sha ?? null;
   console.log(
-    found
-      ? `Diffing against ${found.sha.slice(0, 7)} (${found.source}).\n`
+    diffBase
+      ? `Diffing against ${diffBase.sha.slice(0, 7)} (${diffBase.source}).\n`
       : "Diffing against nothing: only uncommitted changes count.\n"
   );
   const lines = new Map<string, string[]>();
   let file: string | null = null;
-  for (const line of git(["diff", "-U0", "--no-color", base ?? "HEAD"])) {
+  for (const line of git([
+    "diff",
+    "-U0",
+    "--no-color",
+    diffBase?.sha ?? "HEAD",
+  ])) {
     if (line.startsWith("+++ ")) {
       file = line === "+++ /dev/null" ? null : line.slice("+++ b/".length);
       continue;
